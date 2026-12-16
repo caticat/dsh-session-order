@@ -17,8 +17,25 @@ window.__ModuleLoader__.load({
     const FLAT_SESSION_ORDER_KEY = '__flat_session_order__'
     const UNGROUPED_KEY = ''
 
-    /** Locale-aware name comparison: Chinese by pinyin, digits numeric, case-insensitive. */
-    const collator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' })
+    /**
+     * Build a name comparator for one interface language.
+     *
+     * `zh-CN` sorts Han characters by pinyin, which is what a Chinese reader
+     * expects; every other language sorts them by code point. Following the
+     * interface language therefore gives each user the ordering their own
+     * locale defines, and Latin titles sort identically under all of them.
+     * @param localeId - interface language id, such as `zh`, `en`, or `ja`.
+     * @returns a numeric comparator over strings.
+     */
+    function createCollator(localeId) {
+      const tag = typeof localeId === 'string' && localeId.startsWith('zh') ? 'zh-CN' : localeId
+      try {
+        return new Intl.Collator(tag, { numeric: true, sensitivity: 'base' })
+      } catch {
+        // An unknown tag must not strand the sidebar in an unsorted state.
+        return new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+      }
+    }
 
     /**
      * Sort key: the durable title when the host projected one, else the host's
@@ -36,9 +53,10 @@ window.__ModuleLoader__.load({
     /**
      * Sort sessions by name ascending, then most recently updated first, then id.
      * @param rows - session summaries.
+     * @param collator - name comparator built by {@link createCollator}.
      * @returns a new array; the input is not mutated.
      */
-    function sortSessions(rows) {
+    function sortSessions(rows, collator) {
       return [...rows].sort((a, b) => {
         const byName = collator.compare(titleOf(a), titleOf(b))
         if (byName !== 0) return byName
@@ -81,13 +99,26 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'sessions', 'workspaces'],
+      inject: ['slots', 'sessions', 'workspaces', 'locale'],
       apply(ctx) {
         const sessions = ctx.get('sessions')
         const workspaces = ctx.get('workspaces')
         if (sessions === undefined || workspaces === undefined) {
           publish({ status: 'missing-service' })
           return
+        }
+
+        /** Read the interface language, defaulting to the browser's own when absent. */
+        const currentLocale = () => {
+          const service = ctx.get('locale')
+          if (service === undefined) return undefined
+          try {
+            // LocaleSnapshot exposes the active id as `active`.
+            const snapshot = service.getLocale()
+            return snapshot !== null && typeof snapshot === 'object' ? snapshot.active : snapshot
+          } catch {
+            return undefined
+          }
         }
 
         ctx.effect(() => ctx.slots.inject('sidebar.workspaces', () => {
@@ -98,10 +129,22 @@ window.__ModuleLoader__.load({
             return () => {}
           }
 
-          publish({ status: 'active' })
-
           const store = instance.store !== undefined ? instance.store : instance
           const actions = instance.actions
+
+          // Rebuilt only when the interface language changes.
+          let collatorTag
+          let collator = createCollator(undefined)
+
+          /** Refresh the comparator when the user switches interface language. */
+          function syncCollator() {
+            const tag = currentLocale()
+            if (tag === collatorTag) return
+            collatorTag = tag
+            collator = createCollator(tag)
+          }
+
+          publish({ status: 'active' })
 
           // Re-entrancy guard: writing the order updates the same store we observe.
           let writing = false
@@ -113,6 +156,7 @@ window.__ModuleLoader__.load({
            */
           function applyOrder() {
             if (writing) return
+            syncCollator()
             const view = store.getSnapshot()
             // "Last updated" is the user asking for the native order: stay dormant.
             if (view.orderBy !== 'manual') return
@@ -127,7 +171,7 @@ window.__ModuleLoader__.load({
             /** Queue one account when its saved order differs from the alpha order. */
             const consider = (accountKey, memberIds) => {
               const rows = memberIds.map(id => list.byId[id]).filter(Boolean)
-              const ids = sortSessions(rows).map(s => s.id)
+              const ids = sortSessions(rows, collator).map(s => s.id)
               const current = saved[accountKey] ?? []
               if (!sameOrder(current, ids)) pending.push([accountKey, ids])
             }
@@ -170,10 +214,15 @@ window.__ModuleLoader__.load({
             if (typeof off === 'function') disposers.push(off)
           }
 
-          // Re-apply when the user picks "Manual", and after any membership change.
+          // Re-apply when the user picks "Manual", after any membership change,
+          // and after an interface-language switch (it changes the comparator).
           track(store, applyOrder)
           track(sessions.list, applyOrder)
           track(workspaces.list, applyOrder)
+          const localeService = ctx.get('locale')
+          if (localeService !== undefined && typeof localeService.subscribe === 'function') {
+            track(localeService, applyOrder)
+          }
 
           applyOrder()
 

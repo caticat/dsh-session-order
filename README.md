@@ -19,16 +19,27 @@ Switching between the two is the on/off switch. Picking **Last updated** drops t
 
 Exactly two keys, no configuration:
 
-1. **Name ascending** — `Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' })`
-   - Chinese sorts by pinyin; Latin text sorts after Chinese
-   - `v2` sorts before `v10`
-   - Case is ignored
+1. **Name ascending**, using a collator that follows the **interface language**:
+   - Chinese interface → `zh-CN`, so Han characters sort by pinyin
+   - Any other interface → that language's own collation
+   - Latin titles sort identically under every language
+   - `v2` sorts before `v10`; case is ignored
 2. **Most recently updated first** — only when two names are identical
 3. Session id — a stable final tie-break
+
+### Pinned sessions
+
+Pinned sessions lead their group, and both partitions are alphabetical. The host splits the list into "pinned, then the rest" when it renders, so the single alphabetical sequence the plugin writes already produces "pinned first, each partition by name" — no extra logic is involved.
 
 ### Sorting quality depends on naming quality
 
 Sessions whose titles do not share a prefix sort by their first character, so they will not cluster by topic. Names such as `环境-日志分析`, `开发-登录`, `审查-世界boss` cluster naturally; auto-generated titles such as `评估会话排序插件` do not. Renaming is the intended way to influence the order.
+
+### Known rough edges
+
+- **Full-width and half-width characters are distinct.** `环境－检查` (full-width dash) does not sort next to `环境-检查`.
+- **Chinese sorts before Latin** on a Chinese interface, so English-named sessions land after Chinese-named ones.
+- **Mixed titles sort by their first character**, so `dsh插件市场…` sits among the `d` entries rather than among the Chinese ones it is conceptually related to.
 
 ## Scope and limits
 
