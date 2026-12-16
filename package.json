@@ -1,0 +1,58 @@
+{
+  "name": "@local/dsh-session-order",
+  "version": "1.0.0",
+  "description": "Keeps sidebar sessions sorted by name (alpha) with newest-first tie-break, driven by the built-in Manual sort mode.",
+  "license": "MIT",
+  "author": "caticat",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/caticat/dsh-session-order.git"
+  },
+  "homepage": "https://github.com/caticat/dsh-session-order#readme",
+  "bugs": {
+    "url": "https://github.com/caticat/dsh-session-order/issues"
+  },
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "session-order",
+    "session-sort",
+    "sidebar"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.2"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "docs",
+    "LICENSE",
+    "README.md",
+    "README.zh.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
+    }
+  }
+}

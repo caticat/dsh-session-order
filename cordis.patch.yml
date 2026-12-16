@@ -1,0 +1,4 @@
+# Session Order bundle layer: register the plugin (client-only).
+- insert:
+    - id: session-order
+      name: '@local/dsh-session-order'

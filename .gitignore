@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.tgz
+*.log
+
+# Local design/verification scratch (not part of the plugin)
+.tools/

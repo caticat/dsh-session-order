@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Session order",
+    "description": "Keeps sidebar sessions sorted by name. Picking Manual sort in View options applies an alphabetical order (Chinese by pinyin, digits numeric, case-insensitive) with the most recently updated first when names match; Last updated keeps the native recency order and the plugin stays dormant. Disabling the plugin leaves the sidebar in the order it had at that moment.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,15 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="dso-icon-grad" x1="9" y1="7" x2="27" y2="29" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7AD3A0" />
+      <stop offset="1" stop-color="#2E8B62" />
+    </linearGradient>
+  </defs>
+  <!-- Three descending bars: an A-B-C list being put in order. -->
+  <rect x="8.5" y="9.5" width="15" height="2.8" rx="1.4" fill="url(#dso-icon-grad)" opacity="0.55" />
+  <rect x="8.5" y="16.6" width="11" height="2.8" rx="1.4" fill="url(#dso-icon-grad)" opacity="0.8" />
+  <rect x="8.5" y="23.7" width="19" height="2.8" rx="1.4" fill="url(#dso-icon-grad)" />
+  <!-- Sort caret: the axis the bars are aligned against. -->
+  <path d="M28 9.5L28 26.5" stroke="url(#dso-icon-grad)" stroke-width="2.2" stroke-linecap="round" />
+  <path d="M25.6 23.6L28 26.6L30.4 23.6" stroke="url(#dso-icon-grad)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
