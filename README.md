@@ -68,6 +68,30 @@ orderBy === 'updated' ? orderByRecency(...) : reconcileManualOrder(...)
 
 `reconcileManualOrder` reads `sessionOrderByAccount` from the workspace view store — the same field a row drag writes. This plugin resolves that store's live instance through `ctx.slots.entries('sidebar.workspaces')`, then calls its `setSessionOrder` action with an alphabetical id sequence. It writes only accounts whose saved order actually differs, and ignores its own writes to avoid a feedback loop.
 
+### Stability guarantees
+
+- **Idempotent**: each pass compares the stored order with the target and writes only on a difference; measured to settle on the second pass rather than rewriting.
+- **No unbounded recursion**: a subscription listener only recomputes the order and never re-subscribes, and a guard rejects re-entry while a write is in flight.
+- **Incomplete accounts are skipped**: if a group has a member whose summary has not arrived, the whole group is skipped rather than persisted as a partial sequence.
+
+## Diagnostics
+
+The plugin has no UI of its own, so it exposes a read-only handle for troubleshooting:
+
+```js
+__DSH_SESSION_ORDER__
+// { status: 'active', mode: 'manual', accounts: 12, lastWrite: 1765... }
+```
+
+| `status` | Meaning |
+|---|---|
+| `active` | Running normally |
+| `missing-service` | `sessions` or `workspaces` is absent (host version mismatch) |
+| `missing-store` | The sidebar view store could not be resolved (a DSH upgrade may have changed its internals) |
+| `disposed` | Plugin unloaded |
+
+Ordinary use never needs this.
+
 ## License
 
 MIT

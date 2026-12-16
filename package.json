@@ -1,7 +1,7 @@
 {
   "name": "@local/dsh-session-order",
-  "version": "1.0.0",
-  "description": "Keeps sidebar sessions sorted by name (alpha) with newest-first tie-break, driven by the built-in Manual sort mode.",
+  "version": "1.1.0",
+  "description": "Keeps sidebar sessions sorted by name (alpha, following the interface language) with newest-first tie-break, driven by the built-in Manual sort mode.",
   "license": "MIT",
   "author": "caticat",
   "repository": {

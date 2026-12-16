@@ -101,9 +101,9 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'sessions', 'workspaces', 'locale'],
       apply(ctx) {
-        const sessions = ctx.get('sessions')
-        const workspaces = ctx.get('workspaces')
-        if (sessions === undefined || workspaces === undefined) {
+        // Presence only: the services are re-read on every pass, because a reloaded
+        // controller replaces its instance and a captured one would go stale.
+        if (ctx.get('sessions') === undefined || ctx.get('workspaces') === undefined) {
           publish({ status: 'missing-service' })
           return
         }
@@ -146,7 +146,8 @@ window.__ModuleLoader__.load({
 
           publish({ status: 'active' })
 
-          // Re-entrancy guard: writing the order updates the same store we observe.
+          // Re-entrancy guard: a write updates the same store we observe, and a
+          // listener that runs synchronously during write must not start another pass.
           let writing = false
 
           /**
@@ -161,16 +162,32 @@ window.__ModuleLoader__.load({
             // "Last updated" is the user asking for the native order: stay dormant.
             if (view.orderBy !== 'manual') return
 
-            const list = sessions.list.getSnapshot()
-            const ws = workspaces.list.getSnapshot()
+            // Re-read the services: a reloaded controller replaces the instance the
+            // closure captured at apply time, and a stale one would stop updating.
+            const sessionService = ctx.get('sessions')
+            const workspaceService = ctx.get('workspaces')
+            if (sessionService === undefined || workspaceService === undefined) return
+
+            const list = sessionService.list.getSnapshot()
+            const ws = workspaceService.list.getSnapshot()
             if (list.phase !== 'ready' || ws.phase !== 'ready') return
 
             const saved = view.sessionOrderByAccount ?? {}
             const pending = []
 
-            /** Queue one account when its saved order differs from the alpha order. */
+            /**
+             * Queue one account when its saved order differs from the alpha order.
+             * An account with a member whose summary has not arrived yet is skipped:
+             * writing a partial sequence would drop that Session from the saved order
+             * until the next pass.
+             */
             const consider = (accountKey, memberIds) => {
-              const rows = memberIds.map(id => list.byId[id]).filter(Boolean)
+              const rows = []
+              for (const id of memberIds) {
+                const row = list.byId[id]
+                if (row === undefined) return
+                rows.push(row)
+              }
               const ids = sortSessions(rows, collator).map(s => s.id)
               const current = saved[accountKey] ?? []
               if (!sameOrder(current, ids)) pending.push([accountKey, ids])
@@ -182,13 +199,20 @@ window.__ModuleLoader__.load({
               consider(workspace.workspaceId, workspace.sessionIds)
             }
 
+            // Only ordinary Sessions belong to the browser accounts: subagent and
+            // side Sessions are rendered under their parent, never as their own row.
+            const ordinary = id => {
+              const row = list.byId[id]
+              if (row === undefined) return false
+              return row.origin !== 'subagent' && row.origin !== 'side'
+            }
+
             // Sessions outside every Workspace live in the root-level Ungrouped bucket.
-            const stray = list.ids.filter(id => id !== undefined && list.byId[id] !== undefined && !accounted.has(id))
+            const stray = list.ids.filter(id => ordinary(id) && !accounted.has(id))
             consider(UNGROUPED_KEY, stray)
 
             // The flat "In one list" grouping keeps its own account.
-            const flat = list.ids.filter(id => list.byId[id] !== undefined)
-            consider(FLAT_SESSION_ORDER_KEY, flat)
+            consider(FLAT_SESSION_ORDER_KEY, list.ids.filter(ordinary))
 
             if (pending.length === 0) return
             writing = true
@@ -214,22 +238,27 @@ window.__ModuleLoader__.load({
             if (typeof off === 'function') disposers.push(off)
           }
 
-          // Re-apply when the user picks "Manual", after any membership change,
-          // and after an interface-language switch (it changes the comparator).
-          track(store, applyOrder)
-          track(sessions.list, applyOrder)
-          track(workspaces.list, applyOrder)
-          const localeService = ctx.get('locale')
-          if (localeService !== undefined && typeof localeService.subscribe === 'function') {
-            track(localeService, applyOrder)
+          const disposeAll = () => {
+            for (const off of disposers.splice(0)) {
+              try { off() } catch { /* a closed source must not block the rest */ }
+            }
           }
+
+          // Subscribe once, to whatever the controllers are at mount time. The
+          // listener only re-applies the order; it never re-subscribes, because a
+          // subscribe that fires synchronously would recurse without bound.
+          const sessionService = ctx.get('sessions')
+          const workspaceService = ctx.get('workspaces')
+          const localeService = ctx.get('locale')
+          track(store, applyOrder)
+          if (sessionService !== undefined) track(sessionService.list, applyOrder)
+          if (workspaceService !== undefined) track(workspaceService.list, applyOrder)
+          if (localeService !== undefined) track(localeService, applyOrder)
 
           applyOrder()
 
           return () => {
-            for (const off of disposers) {
-              try { off() } catch { /* a closed source must not block the rest */ }
-            }
+            disposeAll()
             publish({ status: 'disposed' })
           }
         }))

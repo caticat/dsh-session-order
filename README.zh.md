@@ -68,6 +68,30 @@ orderBy === 'updated' ? orderByRecency(...) : reconcileManualOrder(...)
 
 `reconcileManualOrder` 读取 Workspace 视图 store 中的 `sessionOrderByAccount` —— 正是拖动会话行时写入的同一个字段。本插件通过 `ctx.slots.entries('sidebar.workspaces')` 取得该 store 的活实例，然后以字母序的 id 序列调用它的 `setSessionOrder` action。只写入保存顺序确实不同的分组，并忽略自身写入以避免反馈循环。
 
+### 稳定性保证
+
+- **幂等**：每轮先比较存储顺序与目标顺序，只在有差异时写入；实测第 2 轮即收敛，不会反复写入。
+- **不会无限递归**：订阅回调只触发一次排序计算，绝不重新订阅；写入期间有重入门闩。
+- **成员未就绪则跳过**：某个分组若有会话摘要尚未到达，整组跳过，避免写入残缺顺序。
+
+## 诊断
+
+插件没有自己的界面，因此暴露一个只读句柄便于排查：
+
+```js
+__DSH_SESSION_ORDER__
+// { status: 'active', mode: 'manual', accounts: 12, lastWrite: 1765... }
+```
+
+| `status` | 含义 |
+|---|---|
+| `active` | 正常运行 |
+| `missing-service` | 缺少 `sessions` 或 `workspaces` 服务（宿主版本不匹配） |
+| `missing-store` | 未能取得侧栏视图 store（DSH 升级后内部结构可能有变） |
+| `disposed` | 插件已卸载 |
+
+日常使用无需关注此项。
+
 ## 许可证
 
 MIT
