@@ -62,7 +62,7 @@ window.__ModuleLoader__.load({
         if (byName !== 0) return byName
         const byTime = (b.updatedAt ?? 0) - (a.updatedAt ?? 0)
         if (byTime !== 0) return byTime
-        return String(a.id) < String(b.id) ? -1 : 1
+        return String(a.id) === String(b.id) ? 0 : String(a.id) < String(b.id) ? -1 : 1
       })
     }
 
@@ -183,7 +183,7 @@ window.__ModuleLoader__.load({
              */
             const consider = (accountKey, memberIds) => {
               const rows = []
-              for (const id of memberIds) {
+              for (const id of new Set(memberIds)) {
                 const row = list.byId[id]
                 if (row === undefined) return
                 rows.push(row)
@@ -231,6 +231,19 @@ window.__ModuleLoader__.load({
             })
           }
 
+          // Coalesce bursts without postponing updates during continuous output.
+          let timer = null
+          let disposed = false
+          function scheduleOrder() {
+            if (disposed || writing || timer !== null) return
+            timer = setTimeout(() => {
+              timer = null
+              if (disposed) return
+              try { applyOrder() } catch (error) {
+                publish({ status: 'error', message: String(error) })
+              }
+            }, 150)
+          }
           const disposers = []
           const track = (source, listener) => {
             if (source === undefined || typeof source.subscribe !== 'function') return
@@ -250,14 +263,23 @@ window.__ModuleLoader__.load({
           const sessionService = ctx.get('sessions')
           const workspaceService = ctx.get('workspaces')
           const localeService = ctx.get('locale')
-          track(store, applyOrder)
-          if (sessionService !== undefined) track(sessionService.list, applyOrder)
-          if (workspaceService !== undefined) track(workspaceService.list, applyOrder)
-          if (localeService !== undefined) track(localeService, applyOrder)
+          try {
+            track(store, scheduleOrder)
+            if (sessionService !== undefined) track(sessionService.list, scheduleOrder)
+            if (workspaceService !== undefined) track(workspaceService.list, scheduleOrder)
+            if (localeService !== undefined) track(localeService, scheduleOrder)
 
-          applyOrder()
+            applyOrder()
+          } catch (error) {
+            disposed = true
+            clearTimeout(timer)
+            disposeAll()
+            throw error
+          }
 
           return () => {
+            disposed = true
+            clearTimeout(timer)
             disposeAll()
             publish({ status: 'disposed' })
           }
