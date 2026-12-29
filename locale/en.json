@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Session order",
-    "description": "Keeps sidebar sessions sorted by name. Picking Manual sort in View options applies an alphabetical order that follows the interface language (Chinese by pinyin, Latin identically everywhere), with the most recently updated first when names match; pinned sessions lead their group and both partitions are alphabetical. Last updated keeps the native recency order and the plugin stays dormant. Disabling the plugin leaves the sidebar in the order it had at that moment.",
+    "title": "[Deprecated] Session order",
+    "description": "Deprecated: All features of this plugin have been merged into dsh-session-manager (https://github.com/caticat/dsh-session-manager). This plugin is no longer maintained; please uninstall it and migrate to dsh-session-manager.",
     "detail": "docs/DETAIL.md"
   }
 }

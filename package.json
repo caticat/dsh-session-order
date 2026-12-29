@@ -1,7 +1,7 @@
 {
   "name": "@local/dsh-session-order",
-  "version": "1.1.1",
-  "description": "Keeps sidebar sessions sorted by name (alpha, following the interface language) with newest-first tie-break, driven by the built-in Manual sort mode.",
+  "version": "1.1.2",
+  "description": "[Deprecated] Merged into dsh-session-manager (https://github.com/caticat/dsh-session-manager). Keeps sidebar sessions sorted by name.",
   "license": "MIT",
   "author": "caticat",
   "repository": {
@@ -22,7 +22,7 @@
     "sidebar"
   ],
   "engines": {
-    "dsh": "^0.3.0-rc.2"
+    "dsh": ">=0.3.0-rc.2 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0"
   },
   "type": "module",
   "exports": {

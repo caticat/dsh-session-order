@@ -1,5 +1,7 @@
 # 会话排序
 
+> **已废弃**：本插件功能已完整整合至 **[dsh-session-manager](https://github.com/caticat/dsh-session-manager)**（集成会话与工作区快搜、侧栏字母排序、永久删除及工作区隐藏归档），后续不再更新。请卸载本插件并迁移至 `github:caticat/dsh-session-manager`。
+
 让侧栏会话按名称排序，而不是按最近更新。
 
 [English](README.md)

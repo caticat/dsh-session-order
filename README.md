@@ -1,5 +1,7 @@
 # Session order
 
+> **Deprecated**: This plugin has been merged into **[dsh-session-manager](https://github.com/caticat/dsh-session-manager)** (unified session & workspace finder, alphabetical sidebar ordering, permanent deletion, and workspace archive hiding) and will no longer receive updates. Please uninstall `dsh-session-order` and switch to `github:caticat/dsh-session-manager`.
+
 Keeps sidebar sessions sorted by name instead of by recency.
 
 [中文](README.zh.md)
